@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deploy Web Vercel ShadowC0de</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a0a;
+            color: #eee;
+            font-family: 'Segoe UI', monospace;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: #111;
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 0 30px rgba(0,255,204,0.2);
+            border: 1px solid #2a2a2a;
+        }
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            color: #00ffcc;
+        }
+        .sub {
+            color: #888;
+            margin-bottom: 2rem;
+            border-left: 3px solid #00ffcc;
+            padding-left: 1rem;
+        }
+        label {
+            display: block;
+            margin-top: 1.2rem;
+            margin-bottom: 0.4rem;
+            font-weight: bold;
+            color: #ccc;
+        }
+        input, textarea {
+            width: 100%;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            padding: 12px;
+            border-radius: 12px;
+            color: #0ff;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #00ffcc;
+            box-shadow: 0 0 5px #0ff;
+        }
+        textarea {
+            min-height: 250px;
+            font-family: monospace;
+        }
+        button {
+            background: #00ffcc;
+            color: #000;
+            border: none;
+            padding: 14px 24px;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            margin-top: 28px;
+            width: 100%;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #0fff;
+            box-shadow: 0 0 12px #0ff;
+            transform: scale(1.01);
+        }
+        .output {
+            margin-top: 30px;
+            background: #0a0a0a;
+            border-left: 4px solid #00ffcc;
+            padding: 15px;
+            border-radius: 16px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .status {
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        .error {
+            color: #ff8888;
+            border-left-color: #ff4444;
+        }
+        .success {
+            color: #88ff88;
+            border-left-color: #88ff88;
+        }
+        hr {
+            border-color: #2a2a2a;
+            margin: 20px 0;
+        }
+        .preview-btn {
+            background: #2a2a2a;
+            color: #0ff;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            padding: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>⚡ Deploy Web Instant</h1>
+    <div class="sub">Upload / tulis HTML langsung → jadikan website hidup (Vercel) — tanpa terminal, tanpa cmd</div>
+
+    <label>🔑 Vercel Token</label>
+    <input type="password" id="token" placeholder="Masukkan token dari vercel.com/account/tokens" value="">
+
+    <label>📁 Nama Proyek (unik, lowercase, boleh pakai . _ - )</label>
+    <input type="text" id="projectName" placeholder="contoh: web-ku-123" value="">
+
+    <label>📄 Kode HTML (lengkap, termasuk &lt;html&gt;...&lt;/html&gt;)</label>
+    <textarea id="htmlCode" placeholder="&lt;html&gt;&lt;head&gt;&lt;title&gt;Web Saya&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Halo Dunia&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"></textarea>
+
+    <button id="deployBtn">🚀 DEPLOY KE VERCEL</button>
+    <button id="previewBtn" class="preview-btn">👁️ Preview HTML (sebelum deploy)</button>
+
+    <div id="output" class="output status">✨ Status akan muncul di sini.</div>
+    <hr>
+    <div style="font-size: 12px; color:#555; text-align:center;">
+        ⚡ Deploy langsung via Vercel API. Pastikan token memiliki izin. Proyek akan dibuat di akun Vercel Anda.
+    </div>
+</div>
+
+<script>
+    const tokenInput = document.getElementById('token');
+    const projectNameInput = document.getElementById('projectName');
+    const htmlCodeArea = document.getElementById('htmlCode');
+    const deployBtn = document.getElementById('deployBtn');
+    const previewBtn = document.getElementById('previewBtn');
+    const outputDiv = document.getElementById('output');
+
+    // Preview di tab baru
+    previewBtn.addEventListener('click', () => {
+        const html = htmlCodeArea.value.trim();
+        if (!html) {
+            outputDiv.innerHTML = '❌ Preview gagal: HTML kosong.';
+            outputDiv.className = 'output error';
+            return;
+        }
+        const win = window.open();
+        win.document.write(html);
+        win.document.close();
+        outputDiv.innerHTML = '✅ Preview dibuka di tab baru.';
+        outputDiv.className = 'output success';
+    });
+
+    deployBtn.addEventListener('click', async () => {
+        const token = tokenInput.value.trim();
+        const projectName = projectNameInput.value.trim();
+        let htmlContent = htmlCodeArea.value;
+
+        if (!token) {
+            outputDiv.innerHTML = '❌ Token Vercel wajib diisi. Dapatkan dari vercel.com/account/tokens';
+            outputDiv.className = 'output error';
+            return;
+        }
+        if (!projectName) {
+            outputDiv.innerHTML = '❌ Nama proyek harus diisi.';
+            outputDiv.className = 'output error';
+            return;
+        }
+        // validasi nama proyek: lowercase, huruf/angka/._- , tidak boleh mengandung '---'
+        const nameRegex = /^[a-z0-9._-]+$/;
+        if (!nameRegex.test(projectName)) {
+            outputDiv.innerHTML = '❌ Nama proyek hanya boleh huruf kecil, angka, dan . _ -';
+            outputDiv.className = 'output error';
+            return;
+        }
+        if (projectName.includes('---')) {
+            outputDiv.innerHTML = '❌ Nama proyek tidak boleh mengandung "---"';
+            outputDiv.className = 'output error';
+            return;
+        }
+        if (!htmlContent) {
+            htmlContent = '<html><body><h1>Halaman kosong</h1></body></html>';
+        }
+
+        outputDiv.innerHTML = '⏳ Menghubungi Vercel API ... (membuat proyek & deploy)';
+        outputDiv.className = 'output';
+
+        try {
+            // 1. Buat proyek baru di Vercel
+            const createProjectRes = await fetch(`https://api.vercel.com/v9/projects`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: projectName,
+                    framework: null,  // static site
+                    publicSource: null
+                })
+            });
+
+            if (!createProjectRes.ok) {
+                const errData = await createProjectRes.json();
+                let errMsg = errData.error?.message || 'Gagal membuat proyek';
+                if (createProjectRes.status === 409) {
+                    errMsg = `Proyek dengan nama "${projectName}" sudah ada. Gunakan nama lain.`;
+                }
+                throw new Error(errMsg);
+            }
+
+            // 2. Deploy file HTML ke proyek tersebut (menggunakan deployment dengan file)
+            // Kita akan buat deployment dengan source file index.html
+            const deployRes = await fetch(`https://api.vercel.com/v13/deployments`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: projectName,
+                    project: projectName,
+                    files: {
+                        "index.html": htmlContent
+                    },
+                    projectSettings: {
+                        framework: null
+                    }
+                })
+            });
+
+            if (!deployRes.ok) {
+                const errDeploy = await deployRes.json();
+                throw new Error(errDeploy.error?.message || 'Gagal melakukan deploy');
+            }
+
+            const deployData = await deployRes.json();
+            const deploymentUrl = deployData.url; // biasanya seperti project-name.vercel.app
+            const fullUrl = `https://${deploymentUrl}`;
+
+            outputDiv.innerHTML = `✅ DEPLOY BERHASIL! <br>🌐 Website live: <a href="${fullUrl}" target="_blank" style="color:#0ff;">${fullUrl}</a><br>📦 Deployment ID: ${deployData.id}<br>✨ Selesai — web Anda sudah dibuat.`;
+            outputDiv.className = 'output success';
+
+        } catch (err) {
+            console.error(err);
+            outputDiv.innerHTML = `❌ Gagal deploy: ${err.message}<br><br>💡 Tips: <br>- Pastikan token Vercel valid dan memiliki akses.<br>- Nama proyek unik dan belum dipakai.<br>- Cek koneksi internet.`;
+            outputDiv.className = 'output error';
+        }
+    });
+</script>
+</body>
+</html>
